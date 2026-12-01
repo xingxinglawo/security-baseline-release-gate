@@ -1,0 +1,103 @@
+{
+  "window_minutes": 10,
+  "assets": {
+    "order-api": "critical",
+    "report-api": "normal",
+    "telemetry-hub": "normal",
+    "search-api": "normal"
+  },
+  "alerts": [
+    {
+      "id": "EV-101",
+      "asset": "order-api",
+      "kind": "request_errors",
+      "source": "gateway",
+      "level": "medium",
+      "at": "2026-11-30T09:00:00+08:00"
+    },
+    {
+      "id": "EV-102",
+      "asset": "order-api",
+      "kind": "request_errors",
+      "source": "app-metrics",
+      "level": "medium",
+      "at": "2026-11-30T09:03:00+08:00"
+    },
+    {
+      "id": "EV-201",
+      "asset": "report-api",
+      "kind": "service_restart",
+      "source": "service-logs",
+      "level": "low",
+      "at": "2026-11-30T09:12:00+08:00"
+    },
+    {
+      "id": "EV-301",
+      "asset": "telemetry-hub",
+      "kind": "agent_offline",
+      "source": "host-agent",
+      "level": "medium",
+      "at": "2026-11-30T09:20:00+08:00"
+    },
+    {
+      "id": "EV-401",
+      "asset": "search-api",
+      "kind": "request_errors",
+      "source": "gateway",
+      "level": "high",
+      "at": "2026-11-30T09:25:00+08:00"
+    },
+    {
+      "id": "EV-402",
+      "asset": "search-api",
+      "kind": "request_errors",
+      "source": "app-metrics",
+      "level": "medium",
+      "at": "2026-11-30T09:27:00+08:00"
+    },
+    {
+      "id": "EV-102",
+      "asset": "order-api",
+      "kind": "request_errors",
+      "source": "app-metrics",
+      "level": "medium",
+      "at": "2026-11-30T09:03:00+08:00"
+    }
+  ],
+  "maintenance": [
+    {
+      "ticket": "CHG-820",
+      "asset": "report-api",
+      "start": "2026-11-30T09:10:00+08:00",
+      "end": "2026-11-30T09:20:00+08:00",
+      "approved": true,
+      "performed": true,
+      "expected_sources": [
+        "service-logs"
+      ]
+    }
+  ],
+  "retests": {
+    "EV-301": {
+      "at": "2026-11-30T09:19:00+08:00",
+      "evidence": "LOG-816",
+      "checks": {
+        "service_ok": true,
+        "sources_green": {
+          "host-agent": true
+        }
+      }
+    },
+    "EV-401": {
+      "at": "2026-11-30T09:35:00+08:00",
+      "evidence": "LOG-821",
+      "checks": {
+        "service_ok": true,
+        "sources_green": {
+          "gateway": true,
+          "app-metrics": true
+        }
+      }
+    }
+  }
+}

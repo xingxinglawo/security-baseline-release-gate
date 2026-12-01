@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<style>
+:root{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:#152924;background:#ecf2ee;line-height:1.55;--line:#d7e3dc;--ink:#1a4337;--muted:#51675e}
+*{box-sizing:border-box}body{margin:0}header{background:#16372f;color:#fff;padding:2.35rem max(4vw,1.2rem) 2.4rem;border-bottom:4px solid #72a990}
+.wrap{max-width:1100px;margin:auto}h1{font-size:clamp(1.65rem,4vw,2.55rem);margin:0 0 .4rem;letter-spacing:.02em}p{margin:.35rem 0}header p{color:#dcece5}nav{display:flex;gap:1rem;margin-top:.9rem}nav a{color:#eef7f0}td[data-state="优先处置"]{color:#9a302c}td[data-state="待研判"]{color:#805914}
+main{padding:1.3rem max(4vw,1.2rem) 3rem}.panel{background:#fff;border:1px solid var(--line);border-radius:.75rem;padding:1.15rem;margin:0 0 1rem}h2{font-size:1.12rem;margin:0}
+.summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.85rem}.decision{font-weight:800;color:var(--ink);font-size:1.2rem}.decision:empty{display:none}
+#metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:.55rem;margin:1rem 0 0}#metrics div{background:#eff5f1;border-radius:.45rem;padding:.6rem .7rem}
+dt{color:var(--muted);font-size:.84rem}dd{font-size:1.34rem;font-weight:750;margin:0}
+button,select{font:inherit;border:1px solid #a9beb3;background:white;color:var(--ink);padding:.42rem .74rem;border-radius:.42rem;cursor:pointer}
+button.primary{background:#286250;color:white;border-color:#286250}button:hover:not(:disabled){box-shadow:0 0 0 2px #b9d9c9}
+button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #3279a1;outline-offset:2px}
+.actions{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}.table-wrap{overflow:auto;margin-top:.75rem}
+table{border-collapse:collapse;width:100%;table-layout:auto;text-align:left;font-size:.93rem}
+th,td{padding:.65rem .5rem;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}th{color:var(--ink);background:#f5f8f6}
+td[data-state]{font-weight:700;color:#275847}td[data-state="阻断"],td[data-state="拦截"],td[data-state="隔离回归"],td[data-state="业务误拦"],td[data-state="故障"]{color:#9a302c}
+td[data-state="遥测缺失"],td[data-state="临时例外"],td[data-state="历史偏差"]{color:#805914}
+summary{cursor:pointer;font-weight:700;color:var(--ink)}textarea{width:100%;min-height:220px;resize:vertical;display:block;margin:.75rem 0;border:1px solid #a9beb3;border-radius:.4rem;background:#f8faf9;padding:.7rem;font: .88rem/1.5 Consolas,monospace;color:#1d3029}
+#error{color:#9a302c;margin:.65rem 0 0}#error:empty{display:none}label{font-size:.89rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>{{ title }}</h1><p>{{ description }}</p><nav aria-label="功能"><a href="/">基线核查</a><a href="/alerts">告警研判</a></nav></div></header>
+<main><div class="wrap">
+<section class="panel" aria-labelledby="summaryTitle">
+<div class="summary"><h2 id="summaryTitle">分析结论</h2><span id="decision" class="decision" role="status"></span></div>
+<dl id="metrics"></dl><p id="error" role="alert"></p>
+</section>
+<section class="panel" aria-labelledby="detailTitle">
+<div class="summary"><h2 id="detailTitle">逐项结果</h2><div class="actions">
+<label for="filter">按状态筛选</label><select id="filter"><option value="">全部状态</option></select>
+<button id="export" type="button" disabled>导出 CSV</button>
+</div></div>
+<div class="table-wrap"><table><thead></thead><tbody></tbody></table></div>
+</section>
+<details class="panel"><summary>编辑样例 JSON</summary>
+<label for="input">待分析的数据</label><textarea id="input" spellcheck="false"></textarea>
+<div class="actions"><button class="primary" id="run" type="button">重新分析</button>
+<button id="reset" type="button">重载样例</button></div></details>
+</div></main>
+<script>
+const input=document.querySelector('#input'), decision=document.querySelector('#decision');
+const metrics=document.querySelector('#metrics'), error=document.querySelector('#error');
+const filter=document.querySelector('#filter'), exporter=document.querySelector('#export');
+const head=document.querySelector('thead'), body=document.querySelector('tbody');
+const apiRoot=location.pathname.startsWith("/alerts") ? "/alerts/api" : "/api";
+let analyzed=null, rows=[];
+function renderTable(){
+  head.replaceChildren();body.replaceChildren();
+  if(!rows.length)return;
+  const columns=Object.keys(rows[0]), headings=head.insertRow();
+  for(const name of columns){
+    const cell=document.createElement('th');
+    cell.textContent=name;cell.scope='col';headings.append(cell);
+  }
+  for(const row of rows.filter(row=>!filter.value||row['状态']===filter.value)){
+    const line=body.insertRow();
+    for(const column of columns){
+      const cell=line.insertCell();cell.textContent=row[column];
+      if(column==='状态')cell.dataset.state=row[column];
+    }
+  }
+}
+async function api(path,data){
+  const response=await fetch(path,data===undefined?undefined:{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  if(!response.ok){
+    const failure=await response.json();
+    throw new Error(typeof failure.detail==='string'?failure.detail:'分析服务返回错误');
+  }
+  return response;
+}
+function showError(failure){error.textContent=failure.message;}
+function showResult(result,data){
+  decision.textContent=result.decision;metrics.replaceChildren();
+  for(const [label,value] of Object.entries(result.metrics)){
+    const card=document.createElement('div'), term=document.createElement('dt'), count=document.createElement('dd');
+    term.textContent=label;count.textContent=value;card.append(term,count);metrics.append(card);
+  }
+  rows=result.rows;
+  filter.replaceChildren(new Option('全部状态',''));
+  for(const state of new Set(rows.map(row=>row['状态'])))filter.add(new Option(state,state));
+  renderTable();analyzed=data;exporter.disabled=false;
+}
+async function analyze(generateSample=false){
+  const buttons=[document.querySelector('#run'),document.querySelector('#reset')];
+  for(const button of buttons)button.disabled=true;
+  exporter.disabled=true;error.textContent='';decision.textContent='';
+  rows=[];analyzed=null;metrics.replaceChildren();renderTable();
+  try{
+    if(generateSample)input.value=JSON.stringify(await(await api(apiRoot+"/sample")).json(),null,2);
+    let data;
+    try{data=JSON.parse(input.value);}catch{throw new Error('JSON 格式有误，请检查括号和引号。');}
+    showResult(await(await api(apiRoot+"/evaluate",data)).json(),data);
+  }catch(failure){showError(failure);}
+  finally{for(const button of buttons)button.disabled=false;}
+}
+filter.addEventListener('change',renderTable);
+document.querySelector('#run').addEventListener('click',()=>analyze());
+document.querySelector('#reset').addEventListener('click',()=>analyze(true));
+exporter.addEventListener('click',async()=>{
+  if(analyzed===null)return;
+  try{
+    const url=URL.createObjectURL(await(await api(apiRoot+"/report",analyzed)).blob()), anchor=document.createElement('a');
+    anchor.href=url;anchor.download='report.csv';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(failure){showError(failure);}
+});
+analyze(true);
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+target/
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+.env
+*.sqlite
+*.sqlite-*
+
+*.doc
+*.docx
+*.pdf
+*.odt
+*.zip
+*.png
+*.jpg
+*.jpeg

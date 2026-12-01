@@ -1,0 +1,65 @@
+{
+  "as_of": "2026-11-30T09:00:00+08:00",
+  "release_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "authorized_reviewers": [
+    "review-ops"
+  ],
+  "controls": [
+    {
+      "id": "BASE-01",
+      "name": "审计日志启用",
+      "critical": true,
+      "max_age_hours": 24
+    },
+    {
+      "id": "BASE-02",
+      "name": "管理账号开启多因素认证",
+      "critical": true,
+      "max_age_hours": 24
+    },
+    {
+      "id": "BASE-03",
+      "name": "日志保存期达到要求",
+      "critical": false,
+      "max_age_hours": 24
+    },
+    {
+      "id": "BASE-04",
+      "name": "运行账号遵循最小权限",
+      "critical": true,
+      "max_age_hours": 24
+    }
+  ],
+  "evidence": {
+    "BASE-01": {
+      "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "passed": true,
+      "observed_at": "2026-11-30T08:00:00+08:00"
+    },
+    "BASE-02": {
+      "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "passed": false,
+      "observed_at": "2026-11-30T08:00:00+08:00"
+    },
+    "BASE-03": {
+      "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "passed": false,
+      "observed_at": "2026-11-30T08:00:00+08:00"
+    },
+    "BASE-04": {
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "passed": true,
+      "observed_at": "2026-11-30T08:00:00+08:00"
+    }
+  },
+  "exceptions": {
+    "BASE-03": {
+      "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "issued_at": "2026-11-30T08:30:00+08:00",
+      "expires_at": "2026-12-03T08:30:00+08:00",
+      "reviewer": "review-ops",
+      "requested_by": "release-owner",
+      "ticket": "EX-104"
+    }
+  }
+}
